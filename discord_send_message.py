@@ -1,43 +1,28 @@
+import sys
 import getopt
 import requests
-import sys
-import traceback
 from dotenv import dotenv_values
 
 
 class DiscordWebhook:
     def discord_message(self,
                         message: str,
-                        avatar_url: str = None):
+                        error: bool = False):
         """
-        Uses different webhook which defaults to username - Status and has a green check as the avatar url
-        avatar_url can be dynamic. Pass the full url to the image to use. Example: "https://i.ibb.co/xHKPyQ0/green-check.png"
+        if the error flag is True, the message will be sent with the red x background and
+        the username will be prepended with ERROR
+        :param message:
+        :param error:
+        :return:
         """
         content = {"content": message,
-                   "username": "{}".format(self.user),
-                   "avatar_url": "{}".format(self.avatar_url if avatar_url is None else avatar_url),
+                   "username": f"{self.user}{' ERROR' if error else ''}",
+                   "avatar_url": "{}".format(self.error_avatar_url if error else self.avatar_url),
                    "tts": self.tts
                    }
 
         result = requests.post(self.private_url,
                                json=content)
-
-        try:
-            result.raise_for_status()
-        except requests.exceptions.HTTPError as e:
-            print(e)
-        
-    def discord_error(self, message, error_avatar_url=None):
-        """
-        Uses different webhook which defaults to username - Error and has a red X as the avatar url
-        error_avatar_url can be dynamic. pass full url to the image to use. Example: "https://i.ibb.co/fGcXLcg/red-x.png"
-        """
-        content = {"content": message,
-                   "username": "{} ERROR".format(self.user),
-                   "avatar_url": "{}".format(self.error_avatar_url if error_avatar_url is None else error_avatar_url),
-                   "tts": self.tts
-                   }
-        result = requests.post(self.private_url, json=content)
 
         try:
             result.raise_for_status()
@@ -55,7 +40,7 @@ class DiscordWebhook:
                 raise ValueError('channel name must be defined')
 
             # load .env files
-            config = dotenv_values('.env')
+            config: dict = dotenv_values('.env')
 
             if channel.lower() not in config:
                 raise KeyError(f'channel name {channel} not defined in .env file')
@@ -65,22 +50,20 @@ class DiscordWebhook:
 
             # defining the username
             if user_name is None:
-                self.user = 'Beany Bot'
+                self.user = 'Beanie Bot'  # we nickname our lab beanie bop
             else:
                 self.user = user_name
 
             # avatar profile image
-            self.avatar_url = "https://i.ibb.co/xHKPyQ0/green-check.png"  # green check
-            self.error_avatar_url = "https://i.ibb.co/fGcXLcg/red-x.png"  # x with a red background
+            self.avatar_url: str = "https://i.ibb.co/xHKPyQ0/green-check.png"  # green check
+            self.error_avatar_url: str = "https://i.ibb.co/fGcXLcg/red-x.png"  # x with a red background
 
             if avatar_url is not None:
                 self.avatar_url = avatar_url
             if error_avatar_url is not None:
                 self.error_avatar_url = error_avatar_url
 
-            ################################
             # text to speech
-            ################################
             self.tts = tts
 
         except:
@@ -142,4 +125,4 @@ if __name__ == '__main__':
         else:
             d.discord_message(message)
     except:
-        traceback.print_exc()
+        raise
